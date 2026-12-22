@@ -377,13 +377,8 @@ namespace AnimeStudio
                                 var assetBundle = new AssetBundle(objectReader);
                                 foreach (var m_Container in assetBundle.m_Container)
                                 {
-                                    var preloadIndex = m_Container.Value.preloadIndex;
-                                    var preloadSize = m_Container.Value.preloadSize;
-                                    var preloadEnd = preloadIndex + preloadSize;
-                                    for (int k = preloadIndex; k < preloadEnd; k++)
-                                    {
-                                        containers.Add((assetBundle.m_PreloadTable[k], m_Container.Key));
-                                    }
+                                    foreach (var reference in assetBundle.GetContainerAssets(m_Container.Value))
+                                        containers.Add((reference, m_Container.Key));
                                 }
 
                                 obj = null;

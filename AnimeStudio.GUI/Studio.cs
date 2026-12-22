@@ -326,22 +326,8 @@ namespace AnimeStudio.GUI
                             {
                                 foreach (var m_Container in m_AssetBundle.m_Container)
                                 {
-                                    var preloadIndex = m_Container.Value.preloadIndex;
-                                    var preloadSize = m_Container.Value.preloadSize;
-                                    var preloadEnd = preloadIndex + preloadSize;
-
-                                    switch(preloadIndex)
-                                    {
-                                        case int n when n < 0:
-                                            Logger.Warning($"preloadIndex {preloadIndex} is out of preloadTable range");
-                                            break;
-                                        default:
-                                            for (int k = preloadIndex; k < preloadEnd; k++)
-                                            {
-                                                containers.Add((m_AssetBundle.m_PreloadTable[k], m_Container.Key));
-                                            }
-                                            break;
-                                    }
+                                    foreach (var reference in m_AssetBundle.GetContainerAssets(m_Container.Value))
+                                        containers.Add((reference, m_Container.Key));
                                 }
                             }
 

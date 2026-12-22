@@ -310,13 +310,8 @@ namespace AnimeStudio.CLI
                 case AssetBundle m_AssetBundle:
                     foreach (var m_Container in m_AssetBundle.m_Container)
                     {
-                        var preloadIndex = m_Container.Value.preloadIndex;
-                        var preloadSize = m_Container.Value.preloadSize;
-                        var preloadEnd = preloadIndex + preloadSize;
-                        for (int k = preloadIndex; k < preloadEnd; k++)
-                        {
-                            containers.Add((m_AssetBundle.m_PreloadTable[k], m_Container.Key));
-                        }
+                        foreach (var reference in m_AssetBundle.GetContainerAssets(m_Container.Value))
+                            containers.Add((reference, m_Container.Key));
                     }
 
                     exportable = ClassIDType.AssetBundle.CanExport();

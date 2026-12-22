@@ -538,6 +538,7 @@ namespace AnimeStudio
             byte[] firstBlockBytes = new byte[0];
             Span<byte> firstBlockSpan = Span<byte>.Empty;
 
+            bool hexName = reader.FileName.Length > 0 && reader.FileName.All(Uri.IsHexDigit);
             for (int i = 0; i < m_BlocksInfo.Count; i++)
             {
                 Logger.Verbose($"Reading block {i}...");
@@ -550,30 +551,37 @@ namespace AnimeStudio
                 var cBytes = ArrayPool<byte>.Shared.Rent(cSize);
                 reader.Read(cBytes.AsSpan(0, cSize));
 
-                var sha1 = Convert.FromHexString(reader.FileName);
-                using var aes = new AesGcm(sha1, 16);
-
                 using var preBlocksStream = new MemoryStream();
-                int cursor = 0;
-                while (cursor < cSize)
+                if (!hexName)
                 {
-                    int remain = cSize - cursor;
-                    int curBlockSize = Math.Min(remain, blockUnit);
-                    var span = cBytes.AsSpan(cursor, curBlockSize);
+                    preBlocksStream.Write(cBytes, 0, cSize);
+                }
+                else
+                {
+                    var sha1 = Convert.FromHexString(reader.FileName);
+                    using var aes = new AesGcm(sha1, 16);
 
-                    var iv = span.Slice(0, 12);
-                    int length = BitConverter.ToInt32(span.Slice(12, 4));
-                    var ciphertext = span.Slice(16, length);
-                    var tag = span.Slice(16 + length, 16);
+                    int cursor = 0;
+                    while (cursor < cSize)
+                    {
+                        int remain = cSize - cursor;
+                        int curBlockSize = Math.Min(remain, blockUnit);
+                        var span = cBytes.AsSpan(cursor, curBlockSize);
 
-                    var plain = ArrayPool<byte>.Shared.Rent(length);
-                    aes.Decrypt(iv, ciphertext, tag, plain.AsSpan(0, length));
+                        var iv = span.Slice(0, 12);
+                        int length = BitConverter.ToInt32(span.Slice(12, 4));
+                        var ciphertext = span.Slice(16, length);
+                        var tag = span.Slice(16 + length, 16);
 
-                    preBlocksStream.Write(plain.AsSpan(0, length));
-                    ArrayPool<byte>.Shared.Return(plain, true);
+                        var plain = ArrayPool<byte>.Shared.Rent(length);
+                        aes.Decrypt(iv, ciphertext, tag, plain.AsSpan(0, length));
 
-                    Logger.Verbose($"block {i}: compressed={blockInfo.compressedSize}, uncompressed={blockInfo.uncompressedSize}, clen={length}");
-                    cursor += curBlockSize;
+                        preBlocksStream.Write(plain.AsSpan(0, length));
+                        ArrayPool<byte>.Shared.Return(plain, true);
+
+                        Logger.Verbose($"block {i}: compressed={blockInfo.compressedSize}, uncompressed={blockInfo.uncompressedSize}, clen={length}");
+                        cursor += curBlockSize;
+                    }
                 }
 
                 ArrayPool<byte>.Shared.Return(cBytes, true);
